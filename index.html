@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CBP IPR Seizures — Insights Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Merriweather:wght@700;900&family=Source+Sans+Pro:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cbp-black:#000305;
+    --cbp-navy-dark:#002b47;
+    --cbp-navy:#003e67;
+    --cbp-blue:#005288;
+    --cbp-blue-bright:#0078ae;
+    --cbp-blue-light:#9dcef1;
+    --cbp-gray-bg:#edeeee;
+    --cbp-offwhite:#e8e6de;
+    --cbp-white:#ffffff;
+    --cbp-gold:#ffbb37;
+    --ok:#2e7d32; --ok-bg:#e6f2e7;
+    --warn:#a15c00; --warn-bg:#fdf1dc;
+    --bad:#a3241d; --bad-bg:#fbe8e6;
+    --watch:#005288; --watch-bg:#e5eef4;
+    --up:#2e7d32; --down:#a3241d;
+    --text:#0a0a0a; --text-muted:#4a4a4a;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0; font-family:"Source Sans Pro","Helvetica Neue",Helvetica,Arial,sans-serif; background:var(--cbp-gray-bg); color:var(--text); -webkit-font-smoothing:antialiased;}
+  a{color:var(--cbp-blue);}
+
+  header.masthead{background:var(--cbp-black); color:#fff; padding:26px 32px 22px;}
+  .masthead-inner{max-width:1240px; margin:0 auto;}
+  .eyebrow{font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--cbp-blue-light); font-weight:700; margin-bottom:8px;}
+  h1.title{font-family:"Merriweather",Georgia,Cambria,"Times New Roman",Times,serif; font-weight:900; font-size:30px; margin:0 0 6px; color:#fff;}
+  .subtitle{color:#d7dde0; font-size:14.5px; max-width:860px; line-height:1.5;}
+
+  .context-bar{background:var(--cbp-navy-dark); color:#fff; border-top:3px solid var(--cbp-gold);}
+  .context-inner{max-width:1240px; margin:0 auto; padding:13px 32px; display:flex; flex-wrap:wrap; gap:26px; font-size:13px;}
+  .context-item b{display:block; color:var(--cbp-blue-light); font-size:11px; text-transform:uppercase; letter-spacing:.05em; margin-bottom:2px;}
+
+  main{max-width:1240px; margin:0 auto; padding:26px 32px 60px;}
+
+  .block-label{display:inline-flex; align-items:center; gap:8px; background:var(--cbp-blue); color:#fff; font-weight:700; font-size:12px; letter-spacing:.05em; text-transform:uppercase; padding:6px 14px; border-radius:3px; margin-bottom:10px;}
+  .block-label .n{background:rgba(255,255,255,.25); border-radius:50%; width:18px; height:18px; display:inline-flex; align-items:center; justify-content:center; font-size:11px;}
+  section.block-heading{margin:38px 0 16px;}
+  section.block-heading:first-of-type{margin-top:0;}
+  section.block-heading h2{font-family:"Merriweather",Georgia,serif; font-size:21px; color:var(--cbp-navy-dark); margin:0 0 6px;}
+  section.block-heading p{color:var(--text-muted); font-size:14px; max-width:840px; margin:0;}
+
+  /* ---- Executive Summary ---- */
+  .exec-summary{background:var(--cbp-navy-dark); color:#fff; border-radius:8px; padding:24px 28px 26px; margin-bottom:30px; border-left:6px solid var(--cbp-gold); box-shadow:0 1px 4px rgba(0,0,0,.15);}
+  .exec-summary .label{font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--cbp-blue-light); font-weight:700; margin-bottom:10px;}
+  .exec-summary h2{font-family:"Merriweather",Georgia,serif; font-size:21px; margin:0 0 14px; color:#fff;}
+  .exec-summary ul{margin:0; padding-left:20px; line-height:1.7; font-size:14px; color:#e4e9ea;}
+  .exec-summary li{margin-bottom:9px;}
+  .exec-summary li b{color:#fff;}
+  .exec-summary .jump{margin-top:16px; padding-top:14px; border-top:1px solid rgba(255,255,255,.15); font-size:12.5px; color:#adc0c7;}
+
+  /* ---- Block 1: Overview KPIs ---- */
+  .kpi-grid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-bottom:18px;}
+  @media (max-width:900px){ .kpi-grid{grid-template-columns:repeat(2,1fr);} }
+  .kpi{background:#fff; border-radius:8px; padding:16px 18px; box-shadow:0 1px 4px rgba(0,0,0,.08); border-top:4px solid var(--cbp-blue);}
+  .kpi .lbl{font-size:11.5px; color:var(--text-muted); text-transform:uppercase; letter-spacing:.04em; margin-bottom:6px;}
+  .kpi .val{font-size:26px; font-weight:700; color:var(--cbp-navy-dark); font-family:"Merriweather",Georgia,serif;}
+  .kpi .delta{font-size:12.5px; margin-top:6px; font-weight:700;}
+  .kpi .delta.up{color:var(--up);} .kpi .delta.down{color:var(--down);}
+  .kpi .sub{font-size:11.5px; color:var(--text-muted); margin-top:2px;}
+
+  .overview-card{background:#fff; border-radius:8px; padding:20px 22px; box-shadow:0 1px 4px rgba(0,0,0,.08); border-top:4px solid var(--cbp-blue); margin-bottom:8px;}
+  .overview-card h3{font-family:"Merriweather",Georgia,serif; font-size:16.5px; color:var(--cbp-navy-dark); margin:0 0 10px;}
+  .chart-wrap{background:var(--cbp-gray-bg); border-radius:6px; padding:10px 12px;}
+  canvas{width:100%; display:block;}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; font-size:11.5px; margin-top:8px; color:var(--text-muted);}
+  .legend span{display:inline-flex; align-items:center; gap:5px;}
+  .legend i{width:10px; height:10px; border-radius:2px; display:inline-block;}
+
+  .callout{font-size:13.5px; background:var(--cbp-offwhite); border-left:3px solid var(--cbp-blue-bright); padding:10px 14px; border-radius:4px; line-height:1.55; margin-top:12px;}
+  .callout b{color:var(--cbp-navy-dark);}
+
+  /* ---- Block 2: Levers ---- */
+  .lever-grid{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  @media (max-width:900px){ .lever-grid{grid-template-columns:1fr;} }
+  .lever-card{background:#fff; border-radius:8px; padding:18px 20px 20px; box-shadow:0 1px 4px rgba(0,0,0,.08); border-top:4px solid var(--cbp-blue-bright);}
+  .lever-head{display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px;}
+  .lever-head h3{font-family:"Merriweather",Georgia,serif; font-size:16.5px; color:var(--cbp-navy-dark); margin:0;}
+  .lever-tag{font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; background:var(--cbp-blue-light); color:var(--cbp-navy-dark); padding:3px 9px; border-radius:12px; white-space:nowrap;}
+  .lever-metric{font-size:13px; color:var(--text-muted); margin-bottom:10px;}
+  .lever-metric b{color:var(--text);}
+  .bullets{margin:10px 0 0; padding-left:18px; font-size:13px; color:var(--text-muted); line-height:1.6;}
+  .bullets li b{color:var(--text);}
+
+  /* ---- Block 3: Opportunities ---- */
+  .opp-grid{display:grid; grid-template-columns:1fr; gap:14px;}
+  .opp-card{background:#fff; border-radius:8px; padding:18px 22px; box-shadow:0 1px 4px rgba(0,0,0,.08); display:grid; grid-template-columns:52px 1fr; gap:16px; align-items:start; border-left:5px solid var(--cbp-blue);}
+  .opp-num{font-family:"Merriweather",Georgia,serif; font-size:30px; font-weight:900; color:var(--cbp-blue-light); line-height:1;}
+  .opp-head{display:flex; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:6px;}
+  .opp-head h3{font-family:"Merriweather",Georgia,serif; font-size:17px; color:var(--cbp-navy-dark); margin:0;}
+  .opp-tag{font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; padding:4px 11px; border-radius:14px; white-space:nowrap;}
+  .opp-tag.action{background:var(--ok-bg); color:var(--ok);}
+  .opp-tag.data{background:var(--warn-bg); color:var(--warn);}
+  .opp-tag.guardrail{background:var(--watch-bg); color:var(--watch);}
+  .opp-body{font-size:13.5px; color:var(--text-muted); line-height:1.6;}
+  .opp-body b{color:var(--text);}
+  .opp-body .why{margin-top:6px;}
+  .opp-body .next{margin-top:8px; padding-top:8px; border-top:1px dashed #ddd;}
+  .opp-body .next b{color:var(--cbp-navy-dark);}
+
+  footer{background:var(--cbp-black); color:#b7c0c4; padding:24px 32px; font-size:12.5px; line-height:1.6;}
+  footer .footer-inner{max-width:1240px; margin:0 auto;}
+  footer b{color:#fff;}
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="eyebrow">Data Analysis Project · Independent Work Product · Step 5 — Insights</div>
+    <h1 class="title">CBP IPR Seizures — Insights Dashboard</h1>
+    <p class="subtitle">Fiscal Years 2019–2023. Reorganized by metric decomposition (overview → drivers → opportunities) instead of by hypothesis, for fast scenario reading and trend tracking. Visual style inspired by cbp.gov's public design language — independent analysis, not affiliated with or endorsed by CBP/DHS.</p>
+  </div>
+</header>
+
+<div class="context-bar">
+  <div class="context-inner">
+    <div class="context-item"><b>Audience</b>CBP Executive Leadership</div>
+    <div class="context-item"><b>Core question</b>How has the seizure landscape evolved, 2019 → 2023?</div>
+    <div class="context-item"><b>Decision pending</b>None yet — exploratory, to build understanding</div>
+    <div class="context-item"><b>Dataset</b>444,113 line items · 121,751 seizure cases</div>
+  </div>
+</div>
+
+<main>
+
+  <div class="exec-summary">
+    <div class="label">Executive Summary</div>
+    <h2>The enforcement footprint is smaller in count, larger in stakes</h2>
+    <ul>
+      <li><b>Seizure volume is down 28.5%</b> since FY19, but <b>total value is up 77%</b> and case complexity has <b>more than doubled (+123%)</b> — reading activity from case counts alone understates what's financially at stake.</li>
+      <li><b>Origin risk has diversified away from named partners:</b> China and Hong Kong's combined share fell from 81% to 46% of seizures, while an unlabeled "Other Countries" bucket grew to 44% — now the single largest origin group.</li>
+      <li><b>Cargo carries a disproportionate value risk:</b> just 8% of cases but 43% of total value, and its share of seizures hit a 5-year high in FY23.</li>
+      <li><b>Product risk is consolidating, not diversifying:</b> apparel and handbags now account for 56% of all seizures, the opposite of an expected shift toward electronics or pharmaceuticals.</li>
+      <li><b>Four priority actions are recommended</b> (Block 3): reallocate inspection scrutiny toward Cargo, refresh country-category risk profiles, de-aggregate the "Other Countries" bucket, and avoid resourcing cuts justified by falling case counts alone.</li>
+    </ul>
+    <div class="jump">Full breakdown below — Overview (1) → Levers (2) → Opportunities (3).</div>
+  </div>
+
+  <!-- BLOCK 1 -->
+  <section class="block-heading">
+    <span class="block-label"><span class="n">1</span>Overview</span>
+    <h2>Overview — the scenario at a glance</h2>
+    <p>The two headline metrics being tracked (seizure count and total value) plus the two structural shifts that explain why they diverge.</p>
+  </section>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="lbl">Seizures (FY23)</div>
+      <div class="val">19,722</div>
+      <div class="delta down">▼ 5.2% YoY</div>
+      <div class="sub">▼ 28.5% since FY19</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--bad);">
+      <div class="lbl">Total Value / MSRP (FY23)</div>
+      <div class="val">$2.76B</div>
+      <div class="delta down">▼ 7.5% YoY</div>
+      <div class="sub">▲ 77.4% since FY19</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--cbp-gold);">
+      <div class="lbl">Case Complexity (lines/seizure)</div>
+      <div class="val">5.20</div>
+      <div class="delta up">▲ 5.9% YoY</div>
+      <div class="sub">▲ 123.2% since FY19</div>
+    </div>
+    <div class="kpi" style="border-top-color:var(--cbp-blue-bright);">
+      <div class="lbl">Top Origin (FY23)</div>
+      <div class="val">Other Countries</div>
+      <div class="delta up">44.1% of seizures</div>
+      <div class="sub">vs. 10.5% in FY19</div>
+    </div>
+  </div>
+
+  <div class="overview-card">
+    <h3>Seizure count vs. total value, FY19–FY23</h3>
+    <div class="chart-wrap"><canvas id="c_overview" height="250"></canvas></div>
+    <div class="legend" id="leg_overview"></div>
+    <div class="callout">
+      <b>Read this chart first:</b> the two lines are diverging. Case <b>volume is trending down</b> while total <b>value is trending up</b> — a shrinking number of seizures is carrying more value and more line items each (5.20 lines/case vs. 2.33 in FY19). Any read of "activity" from case counts alone understates what's actually at stake financially.
+    </div>
+  </div>
+
+  <!-- BLOCK 2 -->
+  <section class="block-heading">
+    <span class="block-label"><span class="n">2</span>Levers</span>
+    <h2>Lever-by-lever analysis — what's driving the overview</h2>
+    <p>The overview metrics are decomposed into four levers: origin, transport channel, product mix, and case structure. Each panel shows how that lever moved and what to watch going forward.</p>
+  </section>
+
+  <div class="lever-grid">
+
+    <div class="lever-card">
+      <div class="lever-head"><h3>Origin (Trading Partner)</h3><span class="lever-tag">Geography</span></div>
+      <div class="lever-metric">Share of seizures by country of origin, FY19–FY23</div>
+      <div class="chart-wrap"><canvas id="c_lever_origin" height="200"></canvas></div>
+      <div class="legend" id="leg_lever_origin"></div>
+      <ul class="bullets">
+        <li><b>China (CN)</b> declined from 45.7% → 31.4% of seizures.</li>
+        <li><b>Hong Kong (HK)</b> also declined, 35.0% → 14.8% — not a transshipment beneficiary.</li>
+        <li><b>"Other Countries"</b> absorbed nearly all the displaced share: 10.5% → 44.1% (+33.7pp), moving inversely with CN (corr. −0.90).</li>
+      </ul>
+    </div>
+
+    <div class="lever-card">
+      <div class="lever-head"><h3>Transport Channel</h3><span class="lever-tag">Logistics</span></div>
+      <div class="lever-metric">Share of seizures by mode (left) vs. share of value by mode (right)</div>
+      <div class="chart-wrap"><canvas id="c_lever_mode" height="200"></canvas></div>
+      <div class="legend" id="leg_lever_mode"></div>
+      <ul class="bullets">
+        <li><b>Express Consignment</b> dominates case count (59% of all seizures) but only 35% of value.</li>
+        <li><b>Cargo</b> is the mirror image: 8% of cases, 43% of value — and its share of seizures hit an all-time high in FY23 (22.5%, up from 15-17%).</li>
+        <li>Volume risk and value risk sit in <b>different channels</b> — they need different monitoring, not one combined metric.</li>
+      </ul>
+    </div>
+
+    <div class="lever-card">
+      <div class="lever-head"><h3>Product Category Mix</h3><span class="lever-tag">Portfolio</span></div>
+      <div class="lever-metric">Change in category share, FY19→FY23 (percentage points/year)</div>
+      <div class="chart-wrap"><canvas id="c_lever_product" height="220"></canvas></div>
+      <div class="legend"><span><i style="background:#2e7d32"></i>Growing share (pp/yr)</span><span><i style="background:#a3241d"></i>Declining share (pp/yr)</span></div>
+      <ul class="bullets">
+        <li><b>Handbags/Wallets</b> (+1.73pp/yr) and <b>Wearing Apparel</b> (+1.28pp/yr) are consolidating, now 56% of all seizures combined in FY23.</li>
+        <li><b>Consumer Electronics</b> (−1.26pp/yr) and <b>Footwear</b> (−0.85pp/yr) are losing share.</li>
+        <li>Fashion/accessories categories are becoming a larger, not smaller, share of the portfolio.</li>
+      </ul>
+    </div>
+
+    <div class="lever-card">
+      <div class="lever-head"><h3>Case Structure & Complexity</h3><span class="lever-tag">Structure</span></div>
+      <div class="lever-metric">Average line items per seizure (bars) vs. value concentration / Gini (line)</div>
+      <div class="chart-wrap"><canvas id="c_lever_structure" height="200"></canvas></div>
+      <div class="legend" id="leg_lever_structure"></div>
+      <ul class="bullets">
+        <li>Average line items per seizure <b>more than doubled</b>: 2.33 (FY19) → 5.20 (FY23).</li>
+        <li>Value concentration (Gini) was <b>already near-maximal in FY19</b> (0.91) and stayed flat — this isn't new concentration, it's a structural feature of the whole period.</li>
+        <li>This is also why raw row counts (line items) rose ~60% while actual case counts fell 28.5% — a reporting-shape effect, not more enforcement activity.</li>
+      </ul>
+    </div>
+
+  </div>
+
+  <!-- BLOCK 3 -->
+  <section class="block-heading">
+    <span class="block-label"><span class="n">3</span>Opportunities</span>
+    <h2>Priority actions, ranked by how actionable they are today</h2>
+    <p>No specific decision was defined upfront for this analysis, so these are prioritized by actionability: what can be acted on directly, what needs more data first, and what should be flagged as a guardrail against a misleading read of the top-line numbers.</p>
+  </section>
+
+  <div class="opp-grid">
+
+    <div class="opp-card" style="border-left-color:var(--ok);">
+      <div class="opp-num">1</div>
+      <div>
+        <div class="opp-head"><h3>Reallocate inspection scrutiny toward the Cargo channel</h3><span class="opp-tag action">Action now</span></div>
+        <div class="opp-body">
+          Cargo is only 8% of seizure cases but 43% of total seized value (mean $67.6k/case vs. $15.8k for Express Consignment), and its share of seizures just hit a 5-year high in FY23.
+          <div class="why"><b>Why now:</b> this is the highest-confidence, most directly controllable lever — resourcing and inspection priority across channels is directly within CBP leadership's authority, and the data shows Cargo is both high-value and currently growing in share.</div>
+          <div class="next"><b>Next step:</b> review inspection capacity split across channels and confirm it reflects value-at-risk, not just case volume.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opp-card" style="border-left-color:var(--ok);">
+      <div class="opp-num">2</div>
+      <div>
+        <div class="opp-head"><h3>Refresh country-category risk profiles</h3><span class="opp-tag action">Action now</span></div>
+        <div class="opp-body">
+          4 of 6 trading partners changed their leading counterfeit category between FY19 and FY23 (e.g., Hong Kong shifted from apparel to watches/jewelry; China from handbags to apparel).
+          <div class="why"><b>Why now:</b> if risk scoring or targeting criteria per country still assumes FY19-era category exposure, it's likely misaligned with current risk.</div>
+          <div class="next"><b>Next step:</b> update per-country risk/category mapping used for supplier or route screening on at least an annual cycle.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opp-card" style="border-left-color:var(--warn);">
+      <div class="opp-num">3</div>
+      <div>
+        <div class="opp-head"><h3>De-aggregate the "Other Countries" bucket</h3><span class="opp-tag data">Needs more data</span></div>
+        <div class="opp-body">
+          "Other Countries" grew from 10.5% to 44.1% of seizures — now the single largest origin group — but it's an unlabeled catch-all with no visibility into which specific countries are inside it.
+          <div class="why"><b>Why this matters:</b> this is the fastest-growing and now largest origin segment, but it can't be acted on with any precision until it's broken down — it may hide new emerging origin countries, or simply be reporting-classification noise.</div>
+          <div class="next"><b>Next step:</b> request or source a country-level breakdown of this bucket before treating it as a targeting priority.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="opp-card" style="border-left-color:var(--watch);">
+      <div class="opp-num">4</div>
+      <div>
+        <div class="opp-head"><h3>Don't cut bulk/Cargo inspection capacity based on falling case counts alone</h3><span class="opp-tag guardrail">Guardrail</span></div>
+        <div class="opp-body">
+          Total seizure case count fell 28.5% since FY19, which on its own could read as declining risk and invite a resourcing drawdown.
+          <div class="why"><b>Why this matters:</b> total value (+77%) and case complexity (+123%) rose over the same period, and Cargo's share of seizures is growing — the falling case count is a misleading top-line signal in isolation.</div>
+          <div class="next"><b>Next step:</b> if any budget/staffing review cites falling seizure counts, pair it with the value and complexity trend before approving a capacity reduction.</div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+</main>
+
+<footer>
+  <div class="footer-inner">
+    <b>About this dashboard</b> — Independent data analysis, Step 5 (Insight Identification) of a personal analytics workflow, using the public CBP IPR Seizures FY19–FY23 dataset. Restructured from the Step 4 hypothesis-by-hypothesis dashboard into an overview → levers → opportunities format for faster scenario reading. Visual design is inspired by the public style of cbp.gov but this page is not produced by, affiliated with, or endorsed by U.S. Customs and Border Protection or the Department of Homeland Security.
+  </div>
+</footer>
+
+<script>
+const DATA = {"h1": {"years": [2019, 2020, 2021, 2022, 2023], "count": [27599, 26503, 27115, 20812, 19722], "msrp": [1555269057.12, 1309156510.133, 3330037350.42, 2981371595.02, 2759018698.07]}, "h2": {"years": [2019, 2020, 2021, 2022, 2023], "modes": ["Cargo", "Express Consignment", "Mail", "Other"], "series": {"Cargo": [14.68, 13.11, 16.07, 16.79, 22.49], "Express Consignment": [52.97, 63.49, 63.99, 64.62, 53.23], "Mail": [25.45, 17.72, 12.52, 11.91, 17.45], "Other": [6.9, 5.68, 7.42, 6.68, 6.83]}}, "h3": {"years": [2019, 2020, 2021, 2022, 2023], "partners": ["CA", "CN", "HK", "Other Countries", "SG", "TR"], "series": {"CA": [1.14, 0.78, 0.43, 0.61, 0.24], "CN": [45.74, 37.29, 32.51, 25.27, 31.36], "HK": [35.03, 32.47, 18.02, 19.63, 14.83], "Other Countries": [10.45, 19.15, 37.4, 40.37, 44.13], "SG": [1.74, 0.86, 1.12, 0.46, 0.4], "TR": [5.91, 9.44, 10.52, 13.66, 9.05]}}, "h4": {"years": [2019, 2020, 2021, 2022, 2023], "gini": [0.913, 0.886, 0.911, 0.891, 0.906], "mean_lines": [2.33, 2.73, 3.78, 4.91, 5.2], "median_lines": [1.0, 1.0, 1.0, 2.0, 2.0]}, "h5": {"years": [2019, 2020, 2021, 2022, 2023], "products": ["Automotive/Aerospace", "Ball Bearings", "Cigarettes", "Computers/Accessories", "Consumer Electronics", "Consumer Products", "Food", "Footwear", "Handbags/Wallets", "Labels/Tags", "Optical Media", "Other", "Pharmaceuticals/Personal Care", "Sporting Goods", "Toys", "Watches/Jewelry", "Wearing Apparel/Accessories"], "series": {"Automotive/Aerospace": [1.49, 1.28, 1.25, 2.46, 0.76], "Ball Bearings": [0.18, 0.06, 0.02, 0.03, 0.07], "Cigarettes": [0.34, 0.16, 0.3, 0.02, 0.02], "Computers/Accessories": [0.65, 0.56, 0.1, 0.26, 0.03], "Consumer Electronics": [7.62, 7.65, 5.25, 3.79, 3.27], "Consumer Products": [3.84, 4.06, 3.5, 1.9, 1.54], "Food": [0.05, 0.03, 0.02, 0.03, 0.05], "Footwear": [14.21, 15.02, 13.03, 11.7, 11.64], "Handbags/Wallets": [19.07, 22.88, 27.64, 30.34, 23.97], "Labels/Tags": [0.77, 0.65, 0.63, 0.86, 0.63], "Optical Media": [0.82, 0.47, 0.21, 0.28, 0.21], "Other": [1.6, 1.48, 2.56, 2.26, 3.37], "Pharmaceuticals/Personal Care": [5.68, 3.9, 3.08, 3.59, 6.47], "Sporting Goods": [2.46, 0.33, 0.05, 0.07, 0.08], "Toys": [0.95, 0.31, 0.28, 0.37, 0.28], "Watches/Jewelry": [14.69, 13.0, 12.01, 13.78, 15.65], "Wearing Apparel/Accessories": [25.59, 28.17, 30.06, 28.26, 31.97]}, "slopes": {"Automotive/Aerospace": -0.029, "Ball Bearings": -0.025, "Cigarettes": -0.078, "Computers/Accessories": -0.153, "Consumer Electronics": -1.257, "Consumer Products": -0.677, "Food": 0.0, "Footwear": -0.846, "Handbags/Wallets": 1.726, "Labels/Tags": -0.007, "Optical Media": -0.141, "Other": 0.433, "Pharmaceuticals/Personal Care": 0.129, "Sporting Goods": -0.501, "Toys": -0.127, "Watches/Jewelry": 0.269, "Wearing Apparel/Accessories": 1.285}}, "h6": {"modes": ["Cargo", "Express Consignment", "Mail", "Other"], "mean_msrp": [67595.0, 15836.0, 13238.0, 55151.0], "median_msrp": [1990.0, 1960.0, 1650.0, 1075.0], "pct_of_value": [42.84, 35.32, 8.0, 13.84], "pct_of_count": [8.43, 59.45, 29.34, 2.77]}, "h7": {"2019": {"CA": "Pharmaceuticals/Personal Care", "CN": "Handbags/Wallets", "HK": "Wearing Apparel/Accessories", "Other Countries": "Wearing Apparel/Accessories", "SG": "Wearing Apparel/Accessories", "TR": "Wearing Apparel/Accessories"}, "2023": {"CA": "Handbags/Wallets", "CN": "Wearing Apparel/Accessories", "HK": "Watches/Jewelry", "Other Countries": "Wearing Apparel/Accessories", "SG": "Pharmaceuticals/Personal Care", "TR": "Wearing Apparel/Accessories"}}, "h8": {"years": [2019, 2020, 2021, 2022, 2023], "rows": [64330, 72357, 102490, 102290, 102646], "seizures": [27599, 26503, 27115, 20812, 19722], "mean_lines": [2.33, 2.73, 3.78, 4.91, 5.2]}};
+
+const PALETTE = ["#005288", "#0078ae", "#ffbb37", "#a3241d", "#2e7d32", "#9dcef1", "#002b47"];
+
+function fmtCompact(n){
+  if (Math.abs(n) >= 1e9) return (n/1e9).toFixed(2)+"B";
+  if (Math.abs(n) >= 1e6) return (n/1e6).toFixed(1)+"M";
+  if (Math.abs(n) >= 1e3) return (n/1e3).toFixed(0)+"k";
+  return n.toFixed(0);
+}
+
+function setupCanvas(canvas){
+  const dpr = window.devicePixelRatio || 1;
+  const cssW = canvas.parentElement.clientWidth - 24;
+  const cssH = parseInt(canvas.getAttribute('height'), 10) || 220;
+  canvas.style.width = cssW + "px";
+  canvas.style.height = cssH + "px";
+  canvas.width = cssW * dpr;
+  canvas.height = cssH * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  return {ctx, w: cssW, h: cssH};
+}
+
+function niceCeil(v){
+  if (v <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(v)));
+  const norm = v / mag;
+  let step;
+  if (norm <= 1) step = 1; else if (norm <= 2) step = 2; else if (norm <= 5) step = 5; else step = 10;
+  return step * mag;
+}
+
+function lineChart(canvasId, xLabels, series, opts){
+  opts = opts || {};
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const padL = 46, padR = 14, padT = 14, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  let allVals = [];
+  series.forEach(s => allVals = allVals.concat(s.values));
+  let maxV = opts.yMax !== undefined ? opts.yMax : niceCeil(Math.max(...allVals) * 1.12);
+  let minV = opts.yMin !== undefined ? opts.yMin : Math.min(0, Math.min(...allVals));
+
+  ctx.font = "11px Source Sans Pro, sans-serif";
+  const ticks = 4;
+  for (let i=0;i<=ticks;i++){
+    const val = minV + (maxV-minV)*i/ticks;
+    const y = padT + plotH - (plotH * i/ticks);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL+plotW, y); ctx.strokeStyle="#e2e4e4"; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle="#666"; ctx.textAlign = "right"; ctx.fillText(opts.yFormat ? opts.yFormat(val) : val.toFixed(0), padL-6, y+4);
+  }
+
+  const n = xLabels.length;
+  const stepX = plotW / (n-1);
+  xLabels.forEach((lbl,i) => {
+    ctx.fillStyle = "#666"; ctx.textAlign = "center";
+    ctx.fillText(lbl, padL + stepX*i, h-8);
+  });
+
+  series.forEach((s,si) => {
+    const color = s.color || PALETTE[si % PALETTE.length];
+    ctx.strokeStyle = color; ctx.lineWidth = 2.5; ctx.beginPath();
+    s.values.forEach((v,i) => {
+      const x = padL + stepX*i;
+      const y = padT + plotH - ((v-minV)/(maxV-minV))*plotH;
+      if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+    });
+    ctx.stroke();
+    ctx.fillStyle = color;
+    s.values.forEach((v,i) => {
+      const x = padL + stepX*i;
+      const y = padT + plotH - ((v-minV)/(maxV-minV))*plotH;
+      ctx.beginPath(); ctx.arc(x,y,3.2,0,7); ctx.fill();
+    });
+  });
+
+  if (opts.legendEl){
+    opts.legendEl.innerHTML = series.map((s,si) => {
+      const color = s.color || PALETTE[si % PALETTE.length];
+      return `<span><i style="background:${color}"></i>${s.name}</span>`;
+    }).join("");
+  }
+}
+
+function groupedBarChart(canvasId, xLabels, series, opts){
+  opts = opts || {};
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const padL = 46, padR = 14, padT = 14, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  let allVals = [];
+  series.forEach(s => allVals = allVals.concat(s.values));
+  const maxV = opts.yMax !== undefined ? opts.yMax : niceCeil(Math.max(...allVals) * 1.15);
+  const minV = 0;
+
+  ctx.font = "11px Source Sans Pro, sans-serif";
+  const ticks = 4;
+  for (let i=0;i<=ticks;i++){
+    const val = minV + (maxV-minV)*i/ticks;
+    const y = padT + plotH - (plotH * i/ticks);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(padL+plotW, y); ctx.strokeStyle="#e2e4e4"; ctx.lineWidth=1; ctx.stroke();
+    ctx.fillStyle="#666"; ctx.textAlign="right";
+    ctx.fillText(opts.yFormat ? opts.yFormat(val) : val.toFixed(0), padL-6, y+4);
+  }
+
+  const n = xLabels.length;
+  const groupW = plotW / n;
+  const barPad = groupW * 0.18;
+  const barW = (groupW - barPad*2) / series.length;
+
+  xLabels.forEach((lbl,gi) => {
+    const groupX = padL + groupW*gi;
+    series.forEach((s,si) => {
+      const v = s.values[gi];
+      const barH = ((v-minV)/(maxV-minV)) * plotH;
+      const x = groupX + barPad + si*barW;
+      const y = padT + plotH - barH;
+      ctx.fillStyle = s.color || PALETTE[si % PALETTE.length];
+      ctx.fillRect(x, y, barW*0.86, barH);
+    });
+    ctx.fillStyle = "#666"; ctx.textAlign = "center"; ctx.font="11px Source Sans Pro, sans-serif";
+    ctx.fillText(lbl, groupX + groupW/2, h-8);
+  });
+
+  if (opts.legendEl){
+    opts.legendEl.innerHTML = series.map((s,si) => {
+      const color = s.color || PALETTE[si % PALETTE.length];
+      return `<span><i style="background:${color}"></i>${s.name}</span>`;
+    }).join("");
+  }
+}
+
+function dualAxisChart(canvasId, xLabels, bar, line, opts){
+  opts = opts || {};
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const padL = 50, padR = 50, padT = 14, padB = 28;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  const barMax = niceCeil(Math.max(...bar.values) * 1.2);
+  const lineMax = niceCeil(Math.max(...line.values) * 1.2);
+  const lineMin = Math.min(0, Math.min(...line.values));
+
+  const n = xLabels.length;
+  const groupW = plotW / n;
+  const barW = groupW * 0.42;
+
+  ctx.font = "11px Source Sans Pro, sans-serif";
+  const ticks = 4;
+  for (let i=0;i<=ticks;i++){
+    const y = padT + plotH - (plotH*i/ticks);
+    ctx.beginPath(); ctx.moveTo(padL,y); ctx.lineTo(padL+plotW,y); ctx.strokeStyle="#e2e4e4"; ctx.lineWidth=1; ctx.stroke();
+    const vBar = barMax*i/ticks;
+    ctx.fillStyle = bar.color; ctx.textAlign="right";
+    ctx.fillText(opts.barFormat ? opts.barFormat(vBar) : vBar.toFixed(0), padL-6, y+4);
+    const vLine = lineMin + (lineMax-lineMin)*i/ticks;
+    ctx.fillStyle = line.color; ctx.textAlign="left";
+    ctx.fillText(opts.lineFormat ? opts.lineFormat(vLine) : vLine.toFixed(2), padL+plotW+6, y+4);
+  }
+
+  xLabels.forEach((lbl,i) => {
+    const groupX = padL + groupW*i;
+    const v = bar.values[i];
+    const barH = (v/barMax)*plotH;
+    ctx.fillStyle = bar.color;
+    ctx.fillRect(groupX + groupW/2 - barW/2, padT+plotH-barH, barW, barH);
+    ctx.fillStyle="#666"; ctx.textAlign="center";
+    ctx.fillText(lbl, groupX+groupW/2, h-8);
+  });
+
+  const stepX = plotW/(n-1);
+  ctx.strokeStyle = line.color; ctx.lineWidth = 2.5; ctx.beginPath();
+  line.values.forEach((v,i) => {
+    const x = padL + stepX*i;
+    const y = padT + plotH - ((v-lineMin)/(lineMax-lineMin))*plotH;
+    if (i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  ctx.stroke();
+  ctx.fillStyle = line.color;
+  line.values.forEach((v,i) => {
+    const x = padL + stepX*i;
+    const y = padT + plotH - ((v-lineMin)/(lineMax-lineMin))*plotH;
+    ctx.beginPath(); ctx.arc(x,y,3.5,0,7); ctx.fill();
+  });
+
+  if (opts.legendEl){
+    opts.legendEl.innerHTML = `<span><i style="background:${bar.color}"></i>${bar.name} (left axis)</span><span><i style="background:${line.color}"></i>${line.name} (right axis)</span>`;
+  }
+}
+
+function hBarChart(canvasId, labels, values, opts){
+  opts = opts || {};
+  const canvas = document.getElementById(canvasId);
+  const {ctx, w, h} = setupCanvas(canvas);
+  ctx.clearRect(0,0,w,h);
+  const padL = 150, padR = 40, padT = 8, padB = 8;
+  const plotW = w - padL - padR, plotH = h - padT - padB;
+  const maxAbs = Math.max(...values.map(v => Math.abs(v))) * 1.2;
+  const zeroX = padL + plotW/2;
+  const scale = (plotW/2) / maxAbs;
+  const rowH = plotH / labels.length;
+
+  ctx.beginPath(); ctx.moveTo(zeroX, padT); ctx.lineTo(zeroX, padT+plotH); ctx.strokeStyle="#ccc"; ctx.lineWidth=1; ctx.stroke();
+
+  labels.forEach((lbl,i) => {
+    const v = values[i];
+    const y = padT + rowH*i + rowH*0.2;
+    const bh = rowH*0.6;
+    const bw = Math.abs(v)*scale;
+    const x = v >= 0 ? zeroX : zeroX - bw;
+    ctx.fillStyle = v >= 0 ? "#2e7d32" : "#a3241d";
+    ctx.fillRect(x, y, bw, bh);
+    ctx.fillStyle = "#333"; ctx.font = "11px Source Sans Pro, sans-serif"; ctx.textAlign = "right";
+    ctx.fillText(lbl, padL-8, y+bh/2+4);
+    ctx.textAlign = v>=0 ? "left" : "right";
+    ctx.fillStyle = "#444";
+    ctx.fillText((v>=0?"+":"")+v.toFixed(2), v>=0 ? x+bw+4 : x-4, y+bh/2+4);
+  });
+}
+
+// ---- Render ----
+dualAxisChart('c_overview', DATA.h1.years.map(String),
+  {name:'Seizure count', values: DATA.h1.count, color:'#005288'},
+  {name:'Total MSRP ($)', values: DATA.h1.msrp, color:'#a3241d'},
+  {barFormat: v=>fmtCompact(v), lineFormat: v=>'$'+fmtCompact(v), legendEl: document.getElementById('leg_overview')}
+);
+
+lineChart('c_lever_origin', DATA.h3.years.map(String),
+  DATA.h3.partners.map((p,i) => ({name:p, values: DATA.h3.series[p], color: PALETTE[i % PALETTE.length]})),
+  {yFormat: v=>v.toFixed(0)+'%', legendEl: document.getElementById('leg_lever_origin')}
+);
+
+groupedBarChart('c_lever_mode', DATA.h6.modes,
+  [
+    {name:'% of cases', values: DATA.h6.pct_of_count, color:'#0078ae'},
+    {name:'% of value', values: DATA.h6.pct_of_value, color:'#a3241d'}
+  ],
+  {yFormat: v=>v.toFixed(0)+'%', legendEl: document.getElementById('leg_lever_mode')}
+);
+
+(function(){
+  const slopes = DATA.h5.slopes;
+  const sorted = Object.entries(slopes).sort((a,b) => a[1]-b[1]);
+  hBarChart('c_lever_product', sorted.map(x=>x[0]), sorted.map(x=>x[1]));
+})();
+
+dualAxisChart('c_lever_structure', DATA.h4.years.map(String),
+  {name:'Mean lines/seizure', values: DATA.h4.mean_lines, color:'#005288'},
+  {name:'Gini (MSRP)', values: DATA.h4.gini, color:'#ffbb37'},
+  {barFormat: v=>v.toFixed(1), lineFormat: v=>v.toFixed(2), legendEl: document.getElementById('leg_lever_structure')}
+);
+
+window.addEventListener('resize', () => {
+  clearTimeout(window._rzt);
+  window._rzt = setTimeout(() => location.reload(), 300);
+});
+</script>
+
+</body>
+</html>
