@@ -46,8 +46,8 @@ The analysis followed a structured 7-step framework rather than an open-ended ex
 
 Two versions of the same analysis, built to show how structure changes for different audiences:
 
-- **[Insights dashboard](index.html)** — the same findings reorganized by metric decomposition (Overview → Levers → Opportunities), built for a fast executive read *(this is the main "Live Dashboard" link above)*
-- **[Hypothesis-based dashboard](hypotheses.html)** — each of the 8 hypotheses tested individually, with supporting data, a chart, and a verdict (confirmed / partially confirmed / refuted)
+- **[Insights dashboard](https://belabarbosa.github.io/cbp-ipr-seizures/)** — the same findings reorganized by metric decomposition (Overview → Levers → Opportunities), built for a fast executive read *(this is the main "Live Dashboard" link above)*
+- **[Hypothesis-based dashboard](https://belabarbosa.github.io/cbp-ipr-seizures/hypotheses.html)** — each of the 8 hypotheses tested individually, with supporting data, a chart, and a verdict (confirmed / partially confirmed / refuted)
 
 Both are self-contained HTML/CSS/JavaScript files — no backend, no charting library, no BI tool. All data is embedded directly in the page.
 
